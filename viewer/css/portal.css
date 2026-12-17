@@ -1,0 +1,861 @@
+/* ==========================================================================
+   BIM.AR — LAYOUT EDITORIAL DEL PORTAL (portal.css)
+   Composición fiel a referencia go.arch:
+   - Esquina superior izquierda escalonada (BIM.AR + 01 ^/04) sobre Hero fotográfico
+   - Controles ← PREV / NEXT → centrados a la izquierda y bloque editorial a la derecha
+   - Secciones centradas sin recuadros pesados + 4 láminas verticales de borde a borde
+   ========================================================================== */
+
+.portal-shell {
+  position: relative;
+  margin-left: var(--rail-width);
+  min-height: 100svh;
+}
+
+/* --------------------------------------------------------------------------
+   1. HERO EDITORIAL FULL-SCREEN CON RECORTADO ESCALONADO SUPERIOR IZQUIERDO
+   -------------------------------------------------------------------------- */
+.hero-section {
+  position: relative;
+  min-height: 92svh;
+  height: min(100svh, 920px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  overflow: visible;
+}
+
+/* Bloque escalonado superior izquierdo (cubre el rail fijo en scroll=0 y entra 136px al Hero) */
+.hero-corner-step {
+  position: absolute;
+  top: 0;
+  left: calc(-1 * var(--rail-width));
+  width: var(--step-corner-width);
+  height: var(--step-corner-height);
+  background-color: var(--bg-primary);
+  z-index: 48;
+  padding: 34px 28px 26px 36px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  user-select: none;
+}
+
+.step-brand {
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 1.48rem;
+  letter-spacing: 0.06em;
+  color: var(--text-primary);
+  line-height: 1;
+}
+
+.step-brand em {
+  font-style: normal;
+  color: var(--accent-gold);
+}
+
+.step-counter {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-family: var(--font-display);
+  line-height: 1;
+  margin-bottom: 10px;
+  position: relative;
+  z-index: 2;
+}
+
+.step-counter-current {
+  font-size: 4.15rem;
+  font-weight: 300;
+  letter-spacing: 0.04em;
+  color: var(--accent-gold);
+  line-height: 0.88;
+}
+
+.step-counter-total {
+  font-size: 0.88rem;
+  font-weight: 300;
+  letter-spacing: 0.16em;
+  color: #7A7A7A;
+  margin-top: 2px;
+}
+
+.step-watermark {
+  position: absolute;
+  left: -8px;
+  bottom: -10px;
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 3.9rem;
+  letter-spacing: -0.02em;
+  color: rgba(255, 255, 255, 0.036);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+/* Ventana fotográfica arquitectónica del Hero */
+.hero-backdrop-frame {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  z-index: 0;
+  background-color: #3A3F42;
+}
+
+.hero-backdrop-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 42%;
+  transform: scale(1.015);
+  transition: opacity 0.45s ease, transform 0.9s var(--ease-arch);
+}
+
+/* Velo atmosférico para contraste perfecto de tipografía blanca derecha */
+.hero-backdrop-veil {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      90deg,
+      rgba(26, 28, 30, 0.46) 0%,
+      rgba(38, 42, 45, 0.22) 38%,
+      rgba(35, 38, 40, 0.56) 76%,
+      rgba(28, 30, 32, 0.68) 100%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(24, 26, 28, 0.42) 0%,
+      rgba(24, 26, 28, 0.05) 35%,
+      rgba(24, 26, 28, 0.36) 100%
+    );
+}
+
+/* Barra Superior Transparente sobre el Hero (sin línea divisoria dura) */
+.portal-topbar {
+  position: absolute;
+  top: 0;
+  left: calc(var(--step-corner-width) - var(--rail-width));
+  right: 0;
+  height: 94px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 7vw 0 46px;
+}
+
+.portal-meta-lead {
+  font-family: var(--font-body);
+  font-weight: 400;
+  font-size: 0.75rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.portal-nav {
+  display: flex;
+  align-items: center;
+  gap: 38px;
+}
+
+.portal-nav a,
+.portal-nav button {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 0.72rem;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.9);
+  transition: color 0.2s ease;
+}
+
+.portal-nav a.is-current,
+.portal-nav a:hover,
+.portal-nav button:hover {
+  color: var(--accent-gold);
+}
+
+/* Banda central del Hero: ← PREV / NEXT → a la izquierda + Bloque derecho */
+.hero-center-band {
+  position: relative;
+  z-index: 10;
+  width: 100%;
+  padding: 48px 7vw 0 46px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+}
+
+.hero-slider-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 28px;
+  align-self: flex-start;
+  margin-top: 14px;
+  flex-shrink: 0;
+}
+
+.hero-nav-btn {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 0.72rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.92);
+  padding: 8px 2px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: color 0.2s ease, transform 0.2s ease;
+}
+
+.hero-nav-btn span.arrow {
+  color: rgba(255, 255, 255, 0.65);
+  transition: color 0.2s ease;
+}
+
+.hero-nav-btn:hover,
+.hero-nav-btn:hover span.arrow {
+  color: var(--accent-gold);
+}
+
+.hero-editorial-block {
+  max-width: 680px;
+  margin-left: auto;
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.hero-title {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(2.05rem, 3.7vw, 3.35rem);
+  letter-spacing: 0.28em;
+  line-height: 1.18;
+  text-transform: uppercase;
+  color: #FFFFFF;
+  margin-bottom: 22px;
+  text-shadow: 0 4px 28px rgba(0, 0, 0, 0.24);
+}
+
+.hero-subtitle {
+  font-family: var(--font-body);
+  font-weight: 400;
+  font-size: 0.9rem;
+  line-height: 1.82;
+  color: rgba(255, 255, 255, 0.88);
+  max-width: 470px;
+  margin-bottom: 34px;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.28);
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 14px;
+}
+
+/* --------------------------------------------------------------------------
+   Encabezado Centrado de Secciones Editoriales (ABOUT GO.ARCH / OUR PROJECTS)
+   -------------------------------------------------------------------------- */
+.editorial-section {
+  position: relative;
+  padding: 112px 7vw 108px;
+  overflow: hidden;
+}
+
+.section-header-centered {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+  margin-bottom: 74px;
+}
+
+.section-title-centered {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(1.55rem, 2.3vw, 2.05rem);
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: var(--text-primary);
+}
+
+.section-title-centered span {
+  color: var(--accent-gold);
+}
+
+/* --------------------------------------------------------------------------
+   2. SECCIÓN SOBRE EL SISTEMA (3 Columnas limpias sobre la grilla vertical)
+   -------------------------------------------------------------------------- */
+.about-watermark {
+  top: 126px;
+  left: 1.5%;
+}
+
+.about-grid {
+  position: relative;
+  z-index: 2;
+  max-width: 1160px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1.08fr 0.92fr 1.05fr;
+  gap: 54px;
+  align-items: start;
+}
+
+.about-col-heading {
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 1.32rem;
+  line-height: 1.34;
+  color: var(--text-primary);
+  margin-bottom: 24px;
+  letter-spacing: -0.01em;
+}
+
+.about-copy {
+  font-size: 0.85rem;
+  font-weight: 300;
+  line-height: 1.92;
+  color: var(--text-secondary);
+  margin-bottom: 18px;
+}
+
+.about-disciplines-tags {
+  display: inline-flex;
+  gap: 14px;
+  margin-top: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--grid-line);
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  letter-spacing: 0.28em;
+  color: var(--accent-gold);
+}
+
+/* Columna 2: 3 Especialidades sin cajas pesadas (icono arquitectónico sobre título) */
+.about-specialties-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+}
+
+.specialty-clean-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 9px;
+}
+
+.specialty-arch-svg {
+  width: 44px;
+  height: 30px;
+  stroke: var(--accent-gold);
+  stroke-width: 1.25;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.specialty-clean-title {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 0.82rem;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--text-primary);
+}
+
+.specialty-clean-caption {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+/* Columna 3: Bloque cuadrado oscuro con nervaduras arquitectónicas + Guía QR */
+.about-qr-monograph-card {
+  background-color: var(--bg-deep);
+  border: 1px solid var(--border-subtle);
+  overflow: hidden;
+  box-shadow: 0 22px 50px rgba(0, 0, 0, 0.32);
+}
+
+.qr-monograph-visual {
+  position: relative;
+  width: 100%;
+  height: 220px;
+  overflow: hidden;
+  background: #0E0E0E;
+}
+
+.qr-monograph-visual img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.7s var(--ease-arch);
+}
+
+.about-qr-monograph-card:hover .qr-monograph-visual img {
+  transform: scale(1.04);
+}
+
+.qr-monograph-badge {
+  position: absolute;
+  bottom: 12px;
+  left: 18px;
+  font-family: var(--font-display);
+  font-size: 0.68rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--accent-gold);
+  background: rgba(18, 18, 18, 0.84);
+  padding: 4px 10px;
+  border-left: 2px solid var(--accent-gold);
+}
+
+.qr-monograph-body {
+  padding: 22px 24px 24px;
+}
+
+.qr-steps-compact {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.qr-steps-compact li {
+  display: flex;
+  gap: 12px;
+  font-size: 0.79rem;
+  color: var(--text-secondary);
+  line-height: 1.52;
+}
+
+.qr-step-num {
+  font-family: var(--font-display);
+  font-size: 0.76rem;
+  letter-spacing: 0.16em;
+  color: var(--accent-gold);
+  flex-shrink: 0;
+}
+
+.qr-steps-compact strong {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.qr-inline-trigger {
+  font-family: var(--font-display);
+  font-size: 0.7rem;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: var(--accent-gold);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--grid-line);
+  width: 100%;
+  transition: color 0.2s ease;
+}
+
+.qr-inline-trigger:hover {
+  color: var(--accent-gold-hover);
+}
+
+/* --------------------------------------------------------------------------
+   3. SECCIÓN PROYECTOS (Tira de 4 Tarjetas Verticales Altas Borde a Borde)
+   -------------------------------------------------------------------------- */
+.projects-section {
+  position: relative;
+  padding: 18px 0 0;
+}
+
+.projects-section .section-header-centered {
+  margin-bottom: 62px;
+  padding: 0 7vw;
+}
+
+.projects-strip-wrapper {
+  position: relative;
+  width: 100%;
+}
+
+.projects-grid {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  width: 100%;
+}
+
+.project-card {
+  position: relative;
+  height: 590px;
+  padding: 38px 30px 34px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  border-right: 1px solid rgba(255, 255, 255, 0.06);
+  background-color: var(--bg-deep);
+}
+
+.project-card:last-child {
+  border-right: none;
+}
+
+.project-card-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 0;
+  filter: saturate(0.82) brightness(0.82);
+  transition:
+    transform 0.75s var(--ease-arch),
+    filter 0.45s ease;
+}
+
+.project-card-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(
+    180deg,
+    rgba(22, 24, 26, 0.76) 0%,
+    rgba(24, 26, 28, 0.24) 44%,
+    rgba(18, 19, 21, 0.84) 100%
+  );
+  transition: opacity 0.4s ease;
+}
+
+.project-card:hover .project-card-bg {
+  transform: scale(1.055);
+  filter: saturate(0.98) brightness(0.95);
+}
+
+.project-card-top {
+  position: relative;
+  z-index: 2;
+}
+
+.project-card-title {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 1.06rem;
+  letter-spacing: 0.2em;
+  line-height: 1.48;
+  text-transform: uppercase;
+  color: #FFFFFF;
+  white-space: pre-line;
+  margin-bottom: 10px;
+}
+
+.project-card-meta {
+  font-family: var(--font-display);
+  font-weight: 300;
+  font-size: 0.66rem;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--accent-gold);
+}
+
+.project-card-bottom {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* Etiqueta vertical rotada en esquina inferior izquierda como en go.arch */
+.project-card-category {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 0.66rem;
+  letter-spacing: 0.46em;
+  text-transform: uppercase;
+  color: #FFFFFF;
+}
+
+.project-card-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.btn-card-qr {
+  padding: 7px 14px;
+  font-size: 0.66rem;
+  letter-spacing: 0.24em;
+  background: rgba(24, 24, 24, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  border-radius: 999px;
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  color: #FFFFFF;
+  transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
+}
+
+.btn-card-qr:hover {
+  border-color: var(--accent-gold);
+  color: var(--accent-gold);
+  background: rgba(24, 24, 24, 0.92);
+}
+
+.btn-card-open {
+  padding: 9px 18px;
+  font-size: 0.68rem;
+  letter-spacing: 0.22em;
+}
+
+/* Footer Editorial */
+.portal-footer {
+  padding: 40px 7vw;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  background-color: var(--bg-primary);
+  border-top: 1px solid var(--grid-line);
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+}
+
+.portal-footer-brand {
+  font-family: var(--font-body);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: var(--text-primary);
+}
+
+.portal-footer-brand span {
+  color: var(--accent-gold);
+}
+
+/* --------------------------------------------------------------------------
+   MODAL DE CÓDIGO QR DESCARGABLE
+   -------------------------------------------------------------------------- */
+.qr-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(14, 14, 14, 0.82);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s var(--ease-arch);
+}
+
+.qr-modal-backdrop.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.qr-modal-card {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  background-color: var(--bg-deep);
+  border: 1px solid var(--accent-gold-border);
+  padding: 32px 28px 28px;
+  box-shadow: 0 26px 70px rgba(0, 0, 0, 0.65);
+  transform: translateY(12px);
+  transition: transform 0.28s var(--ease-arch);
+}
+
+.qr-modal-backdrop.is-open .qr-modal-card {
+  transform: translateY(0);
+}
+
+.qr-modal-close {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+
+.qr-modal-close:hover {
+  border-color: var(--accent-gold);
+  color: var(--text-primary);
+}
+
+.qr-modal-title {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 1.25rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  margin-top: 6px;
+  margin-bottom: 6px;
+}
+
+.qr-modal-subtitle {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  margin-bottom: 22px;
+}
+
+.qr-canvas-mount {
+  width: 256px;
+  height: 256px;
+  margin: 0 auto 18px;
+  padding: 16px;
+  background-color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 0 1px rgba(197, 164, 126, 0.35);
+}
+
+.qr-canvas-mount canvas,
+.qr-canvas-mount img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.qr-url-box {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border-subtle);
+  padding: 9px 12px;
+  font-family: monospace;
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+  word-break: break-all;
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+.qr-modal-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.qr-modal-actions .btn-pill-gold,
+.qr-modal-actions .btn-pill-outline {
+  width: 100%;
+}
+
+/* --------------------------------------------------------------------------
+   Responsividad del Portal
+   -------------------------------------------------------------------------- */
+@media (max-width: 1120px) {
+  .about-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 38px;
+  }
+
+  .about-qr-monograph-card {
+    grid-column: 1 / -1;
+  }
+
+  .projects-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .project-card {
+    height: 490px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  }
+}
+
+@media (max-width: 960px) {
+  .portal-shell {
+    margin-left: 0;
+    padding-top: var(--mobile-rail-height);
+  }
+
+  .hero-corner-step {
+    display: none;
+  }
+
+  .hero-section {
+    min-height: calc(100svh - var(--mobile-rail-height));
+    height: auto;
+    padding: 92px 22px 44px;
+  }
+
+  .portal-topbar {
+    left: 0;
+    height: 64px;
+    padding: 0 22px;
+  }
+
+  .portal-meta-lead {
+    display: none;
+  }
+
+  .portal-nav {
+    gap: 20px;
+  }
+
+  .hero-center-band {
+    flex-direction: column-reverse;
+    align-items: flex-start;
+    padding: 20px 0 0;
+    gap: 32px;
+  }
+
+  .hero-editorial-block {
+    margin-left: 0;
+    text-align: left;
+    align-items: flex-start;
+  }
+
+  .hero-actions {
+    justify-content: flex-start;
+  }
+
+  .editorial-section {
+    padding: 78px 22px;
+  }
+
+  .about-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .projects-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .project-card {
+    height: 430px;
+    border-right: none;
+  }
+}

@@ -1,0 +1,30 @@
+# Dependencias Node (reservado para publisher/ en Lote 3 y 4)
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Credenciales y entorno local de Autodesk APS
+publisher/.env
+publisher/.env.*
+!publisher/.env.example
+.env
+.env.local
+
+# Archivos temporales de conversión BIM / RVT / GLB
+publisher/.tmp/
+publisher/temp/
+publisher/uploads/
+*.rvt
+*.rfa
+*.rte
+
+# Sistema operativo y editores
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.idea/
+.vscode/*
+!.vscode/extensions.json

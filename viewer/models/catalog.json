@@ -1,0 +1,15 @@
+{
+  "projects": [
+    {
+      "id": "demo-pabellon",
+      "index": "01",
+      "title": "PABELLÓN MODULAR DEMO",
+      "subtitle": "Maqueta interactiva de validación por especialidades BIM",
+      "category": "ARQUITECTURA",
+      "scale": "1:100",
+      "location": "Puno, Perú",
+      "disciplines": ["ARQ", "EST", "MEP"],
+      "manifest": "./models/demo-pabellon/manifest.json"
+    }
+  ]
+}

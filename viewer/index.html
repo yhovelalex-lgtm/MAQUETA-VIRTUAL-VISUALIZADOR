@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BIM.AR — Portal de Maquetas Virtuales a Escala</title>
+  <meta
+    name="description"
+    content="Publicación editorial de modelos BIM de Revit separados por especialidad como maquetas virtuales 3D y AR accesibles mediante código QR."
+  />
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%231D1D1D'/%3E%3Cpolygon points='16,5 27,11 27,22 16,28 5,22 5,11' fill='none' stroke='%23C5A47E' stroke-width='1.8'/%3E%3Cline x1='16' y1='16' x2='16' y2='28' stroke='%23C5A47E' stroke-width='1.4'/%3E%3Cline x1='16' y1='16' x2='27' y2='11' stroke='%23C5A47E' stroke-width='1.4'/%3E%3Cline x1='16' y1='16' x2='5' y2='11' stroke='%23C5A47E' stroke-width='1.4'/%3E%3C/svg%3E"
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600;700&family=Oswald:wght@300;400;500&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./css/theme.css" />
+  <link rel="stylesheet" href="./css/portal.css" />
+</head>
+<body>
+  <!-- Grilla arquitectónica vertical fija (4 líneas de 1px detrás del contenido) -->
+  <div class="arch-grid-lines" aria-hidden="true">
+    <span></span>
+    <span></span>
+    <span></span>
+    <span></span>
+    <span></span>
+  </div>
+
+  <!-- Rail lateral izquierdo fijo (~100px en escritorio, barra compacta en móvil) -->
+  <aside class="editorial-rail" aria-label="Identidad y navegación rápida">
+    <div class="rail-compact-top">
+      <a href="./index.html" class="rail-brand" id="rail-brand-link">
+        BIM<em>.</em>AR
+      </a>
+      <div class="rail-mini-counter" aria-hidden="true">
+        <span class="rail-mini-current" id="rail-mini-current">01</span>
+        <span class="rail-mini-total" id="rail-mini-total">/ 04</span>
+      </div>
+    </div>
+
+    <div class="rail-bottom-stack">
+      <div class="rail-vertical-label">ARQUITECTURA · MAQUETA</div>
+      <div class="rail-divider-line" aria-hidden="true"></div>
+      <div class="rail-quick-icons">
+        <a
+          href="./visor.html?p=demo-pabellon"
+          class="rail-icon-link"
+          id="rail-quick-visor"
+          title="Abrir Visor 3D Isométrico"
+          aria-label="Abrir Visor 3D Isométrico"
+        >
+          <svg viewBox="0 0 24 24">
+            <polygon points="12 2 21 7 21 17 12 22 3 17 3 7 12 2" />
+            <polyline points="3 7 12 12 21 7" />
+            <line x1="12" y1="12" x2="12" y2="22" />
+          </svg>
+        </a>
+        <button
+          type="button"
+          class="rail-icon-link"
+          id="rail-quick-qr"
+          title="Mostrar código QR móvil"
+          aria-label="Mostrar código QR móvil"
+        >
+          <svg viewBox="0 0 24 24">
+            <rect x="3" y="3" width="7" height="7" />
+            <rect x="14" y="3" width="7" height="7" />
+            <rect x="3" y="14" width="7" height="7" />
+            <path d="M14 14h3v3h-3zM18 18h3v3h-3z" />
+          </svg>
+        </button>
+        <a
+          href="#proyectos"
+          class="rail-icon-link"
+          title="Ver láminas del catálogo"
+          aria-label="Ver láminas del catálogo"
+        >
+          <svg viewBox="0 0 24 24">
+            <rect x="3" y="4" width="4" height="16" />
+            <rect x="10" y="4" width="4" height="16" />
+            <rect x="17" y="4" width="4" height="16" />
+          </svg>
+        </a>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Contenedor principal del portal -->
+  <div class="portal-shell">
+    <main>
+      <!-- 1. HERO EDITORIAL FULL-SCREEN (con esquina superior izquierda escalonada estilo go.arch) -->
+      <section class="hero-section" id="hero" aria-labelledby="hero-project-title">
+        <!-- Bloque escalonado superior izquierdo (marca + contador 01 ^/04) -->
+        <div class="hero-corner-step">
+          <a href="./index.html" class="step-brand">BIM<em>.</em>AR</a>
+          <div class="step-counter" aria-live="polite">
+            <span class="step-counter-current" id="rail-index-current">01</span>
+            <span class="step-counter-total" id="rail-index-total">/ 04</span>
+          </div>
+          <span class="step-watermark" aria-hidden="true">bim.ar</span>
+        </div>
+
+        <!-- Fondo arquitectónico atmosférico local (0 dependencias externas) -->
+        <div class="hero-backdrop-frame" aria-hidden="true">
+          <img
+            src="./assets/hero-pavilion.jpg"
+            alt=""
+            class="hero-backdrop-img"
+            id="hero-backdrop-img"
+          />
+          <div class="hero-backdrop-veil"></div>
+        </div>
+
+        <!-- Barra superior flotante sobre el Hero -->
+        <header class="portal-topbar">
+          <div class="portal-meta-lead" id="hero-meta-lead">
+            PUNO, PERÚ &nbsp;·&nbsp; ESCALA 1:100
+          </div>
+          <nav class="portal-nav" aria-label="Secciones del portal">
+            <a href="#hero" class="is-current" id="nav-hero">INICIO</a>
+            <a href="#sobre-el-sistema" id="nav-system">SOBRE EL SISTEMA</a>
+            <a href="#proyectos" id="nav-projects">PROYECTOS</a>
+            <button type="button" id="nav-qr-trigger">CÓDIGO QR</button>
+          </nav>
+        </header>
+
+        <!-- Banda central: ← PREV / NEXT → a la izquierda + Título, Párrafo y CTA píldora a la derecha -->
+        <div class="hero-center-band">
+          <div class="hero-slider-controls" aria-label="Cambiar lámina destacada">
+            <button type="button" class="hero-nav-btn" id="hero-prev-btn">
+              <span class="arrow">←</span>
+              <span>PREV</span>
+            </button>
+            <button type="button" class="hero-nav-btn" id="hero-next-btn">
+              <span>NEXT</span>
+              <span class="arrow">→</span>
+            </button>
+          </div>
+
+          <div class="hero-editorial-block">
+            <h1 class="hero-title" id="hero-project-title">PABELLÓN MODULAR DEMO</h1>
+
+            <p class="hero-subtitle" id="hero-project-subtitle">
+              Maqueta interactiva de validación por especialidades BIM publicada desde vínculos de Revit para inspección espacial 3D y acceso móvil vía código QR.
+            </p>
+
+            <div class="hero-actions">
+              <button
+                type="button"
+                class="btn-pill-outline"
+                id="hero-btn-qr"
+                aria-haspopup="dialog"
+              >
+                <svg class="icon-arch" viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="3" y="3" width="7" height="7" />
+                  <rect x="14" y="3" width="7" height="7" />
+                  <rect x="3" y="14" width="7" height="7" />
+                  <path d="M14 14h3v3h-3zM18 18h3v3h-3zM18 14h3M14 18v3" />
+                </svg>
+                <span>CÓDIGO QR</span>
+              </button>
+
+              <a
+                href="./visor.html?p=demo-pabellon"
+                class="btn-pill-gold"
+                id="hero-btn-explore"
+              >
+                <span>EXPLORAR MAQUETA 3D →</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. SECCIÓN SOBRE EL SISTEMA (Título centrado + 3 columnas limpias estilo ABOUT GO.ARCH) -->
+      <section class="editorial-section" id="sobre-el-sistema" aria-labelledby="about-heading">
+        <div class="watermark-bg about-watermark" aria-hidden="true">Sistema</div>
+
+        <div class="section-header-centered">
+          <h2 class="section-title-centered" id="about-heading">
+            SOBRE <span>EL SISTEMA</span>
+          </h2>
+        </div>
+
+        <div class="about-grid">
+          <!-- Columna 1: Concepto de maqueta virtual a escala desde Revit -->
+          <article class="about-col-concept">
+            <h3 class="about-col-heading">
+              transformamos vínculos BIM<br />en maquetas a escala.
+            </h3>
+            <p class="about-copy">
+              Publicamos archivos de Autodesk Revit separados por especialidad como una maqueta virtual unificada sobre la web, accesible desde cualquier celular sin instalar aplicaciones ni plugins pesados.
+            </p>
+            <p class="about-copy">
+              Mediante una alineación global única (<code>masterBox</code>), arquitectura, estructuras e instalaciones conservan sus coordenadas compartidas exactas para ejecutar cortes macizos en planta, vistas isométricas de estudio y despiece constructivo en tiempo real.
+            </p>
+            <div class="about-disciplines-tags">
+              <span>ESC 1:100</span>
+              <span>·</span>
+              <span>CORTES X / Y / Z</span>
+              <span>·</span>
+              <span>WEBGL2 / XR</span>
+            </div>
+          </article>
+
+          <!-- Columna 2: 3 Especialidades limpias con iconos arquitectónicos SVG dorados -->
+          <div class="about-col-specialties">
+            <h3 class="about-col-heading">
+              especialidades<br />integradas:
+            </h3>
+
+            <div class="about-specialties-stack">
+              <article class="specialty-clean-item">
+                <svg class="specialty-arch-svg" viewBox="0 0 44 30" aria-hidden="true">
+                  <polygon points="6,14 22,5 38,14 38,26 6,26" />
+                  <line x1="6" y1="14" x2="38" y2="14" />
+                  <line x1="15" y1="14" x2="15" y2="26" />
+                  <line x1="29" y1="14" x2="29" y2="26" />
+                </svg>
+                <h4 class="specialty-clean-title">ARQUITECTURA</h4>
+                <p class="specialty-clean-caption">
+                  Envolvente, circulación vertical y modo fantasma translúcido.
+                </p>
+              </article>
+
+              <article class="specialty-clean-item">
+                <svg class="specialty-arch-svg" viewBox="0 0 44 30" aria-hidden="true">
+                  <polyline points="4,15 22,4 40,15" />
+                  <rect x="9" y="13" width="26" height="13" />
+                  <line x1="22" y1="4" x2="22" y2="26" />
+                  <line x1="9" y1="19" x2="35" y2="19" />
+                </svg>
+                <h4 class="specialty-clean-title">ESTRUCTURAS</h4>
+                <p class="specialty-clean-caption">
+                  Zapatas aisladas, grilla de columnas, vigas en voladizo y losas.
+                </p>
+              </article>
+
+              <article class="specialty-clean-item">
+                <svg class="specialty-arch-svg" viewBox="0 0 44 30" aria-hidden="true">
+                  <polygon points="7,9 26,9 37,22 18,22" />
+                  <line x1="13" y1="9" x2="24" y2="22" />
+                  <line x1="20" y1="9" x2="31" y2="22" />
+                  <line x1="11" y1="15.5" x2="31.5" y2="15.5" />
+                </svg>
+                <h4 class="specialty-clean-title">INSTALACIONES</h4>
+                <p class="specialty-clean-caption">
+                  Ductos HVAC bajo losa, montantes sanitarias y bandejas eléctricas.
+                </p>
+              </article>
+            </div>
+          </div>
+
+          <!-- Columna 3: Tarjeta grafito oscura cuadrada con visual arquitectónico + guía QR -->
+          <aside class="about-qr-monograph-card" aria-label="Instrucciones de escaneo QR móvil">
+            <div class="qr-monograph-visual">
+              <img src="./assets/about-ribs.jpg" alt="Detalle paramétrico arquitectónico" />
+              <span class="qr-monograph-badge">LECTURA MÓVIL QR</span>
+            </div>
+
+            <div class="qr-monograph-body">
+              <ol class="qr-steps-compact">
+                <li>
+                  <span class="qr-step-num">01.</span>
+                  <span>Genera o descarga el <strong>PNG del QR</strong> para tus láminas o paneles impresos.</span>
+                </li>
+                <li>
+                  <span class="qr-step-num">02.</span>
+                  <span>Escanea con la cámara en <strong>Chrome</strong> (Android) o <strong>Safari</strong> (iOS).</span>
+                </li>
+                <li>
+                  <span class="qr-step-num">03.</span>
+                  <span>Inspecciona cortes en planta, estilos y despiece con un toque.</span>
+                </li>
+              </ol>
+
+              <button type="button" class="qr-inline-trigger" id="about-qr-btn">
+                <span>ABRIR CÓDIGO QR DEL PABELLÓN</span>
+                <span>→</span>
+              </button>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- 3. SECCIÓN PROYECTOS (Título centrado + 4 láminas verticales altas borde a borde) -->
+      <section class="projects-section" id="proyectos" aria-labelledby="projects-heading">
+        <div class="section-header-centered">
+          <h2 class="section-title-centered" id="projects-heading">
+            CATÁLOGO <span>PROYECTOS</span>
+          </h2>
+        </div>
+
+        <div class="projects-strip-wrapper">
+          <div class="projects-grid" id="projects-grid" aria-live="polite">
+            <!-- Renderizado dinámicamente en 4 columnas verticales desde portal.js -->
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="portal-footer">
+      <div class="portal-footer-brand">BIM<span>.</span>AR &nbsp;·&nbsp; MAQUETA VIRTUAL VISUALIZADOR</div>
+      <div>Despliegue Estático Cloudflare Pages · Three.js v0.170.0 · Contratos Lote 0–1</div>
+    </footer>
+  </div>
+
+  <!-- MODAL DE CÓDIGO QR DESCARGABLE -->
+  <div
+    class="qr-modal-backdrop"
+    id="qr-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="qr-modal-project-title"
+    aria-hidden="true"
+  >
+    <div class="qr-modal-card">
+      <button
+        type="button"
+        class="qr-modal-close"
+        id="qr-modal-close"
+        aria-label="Cerrar ventana de código QR"
+      >
+        ✕
+      </button>
+
+      <p class="display-eyebrow" id="qr-modal-eyebrow">MAQUETA MÓVIL · ESCALA 1:100</p>
+      <h3 class="qr-modal-title" id="qr-modal-project-title">PABELLÓN MODULAR DEMO</h3>
+      <p class="qr-modal-subtitle">
+        Escanea con la cámara de tu celular o descarga el PNG para insertarlo en planos arquitectónicos.
+      </p>
+
+      <div class="qr-canvas-mount" id="qr-canvas-container" aria-label="Código QR generado"></div>
+
+      <div class="qr-url-box" id="qr-target-url"></div>
+
+      <div class="qr-modal-actions">
+        <button type="button" class="btn-pill-gold" id="btn-download-qr">
+          <svg class="icon-arch" style="stroke:#FFFFFF" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 4v11m0 0l-4-4m4 4l4-4M4 19h16" />
+          </svg>
+          <span>DESCARGAR QR (PNG)</span>
+        </button>
+
+        <button type="button" class="btn-pill-outline" id="btn-copy-qr-url">
+          <span>COPIAR ENLACE</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast editorial -->
+  <div class="arch-toast" id="portal-toast" role="status" aria-live="polite">
+    <div class="arch-toast-title" id="portal-toast-title">SISTEMA</div>
+    <div class="arch-toast-body" id="portal-toast-body"></div>
+  </div>
+
+  <!-- Librería qrcodejs desde CDN estable -->
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <script type="module" src="./js/portal.js"></script>
+</body>
+</html>

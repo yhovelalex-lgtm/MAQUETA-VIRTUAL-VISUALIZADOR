@@ -1,0 +1,461 @@
+/* ==========================================================================
+   BIM.AR — SISTEMA DE DISEÑO EDITORIAL ARQUITECTÓNICO (theme.css)
+   Estética Monográfica Oscura (inspirada en go.arch)
+   Paleta: #272727 (grafito mate) · #1D1D1D (obsidiana) · #C5A47E (dorado arena)
+   ========================================================================== */
+
+:root {
+  --bg-primary: #272727;
+  --bg-deep: #1D1D1D;
+  --bg-glass: rgba(29, 29, 29, 0.86);
+  --accent-gold: #C5A47E;
+  --accent-gold-hover: #D8BA97;
+  --accent-gold-soft: rgba(197, 164, 126, 0.16);
+  --accent-gold-border: rgba(197, 164, 126, 0.42);
+  --text-primary: #FFFFFF;
+  --text-secondary: #9E9E9E;
+  --text-muted: #6E6E6E;
+  --grid-line: rgba(255, 255, 255, 0.055);
+  --border-subtle: rgba(255, 255, 255, 0.08);
+
+  --rail-width: 100px;
+  --step-corner-width: 236px;
+  --step-corner-height: 248px;
+  --mobile-rail-height: 58px;
+
+  --font-display: 'Oswald', sans-serif;
+  --font-body: 'Montserrat', sans-serif;
+
+  --ease-arch: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: 16px;
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-weight: 300;
+  line-height: 1.7;
+  min-height: 100svh;
+  overflow-x: hidden;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible {
+  outline: 1px solid var(--accent-gold);
+  outline-offset: 3px;
+}
+
+/* --------------------------------------------------------------------------
+   Grilla Arquitectónica Vertical Fija (4 líneas de 1px detrás del contenido)
+   -------------------------------------------------------------------------- */
+.arch-grid-lines {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: var(--rail-width);
+  pointer-events: none;
+  z-index: 0;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+}
+
+.arch-grid-lines span {
+  display: block;
+  height: 100%;
+  border-right: 1px solid var(--grid-line);
+}
+
+.arch-grid-lines span:last-child {
+  border-right: none;
+}
+
+/* --------------------------------------------------------------------------
+   Rail Lateral Izquierdo Fijo (~100px en escritorio / compacto en móvil)
+   Se funde con el bloque escalonado superior (.hero-corner-step) en scroll=0
+   -------------------------------------------------------------------------- */
+.editorial-rail {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: var(--rail-width);
+  height: 100dvh;
+  background-color: var(--bg-primary);
+  border-right: 1px solid var(--grid-line);
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 28px 0 32px;
+  user-select: none;
+}
+
+.rail-compact-top {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.rail-brand {
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 0.92rem;
+  letter-spacing: 0.08em;
+  color: var(--text-primary);
+  display: inline-flex;
+  align-items: center;
+}
+
+.rail-brand em {
+  font-style: normal;
+  color: var(--accent-gold);
+}
+
+.rail-mini-counter {
+  display: flex;
+  align-items: flex-start;
+  gap: 3px;
+  font-family: var(--font-display);
+  line-height: 1;
+}
+
+.rail-mini-current {
+  font-size: 1.25rem;
+  font-weight: 300;
+  color: var(--accent-gold);
+  letter-spacing: 0.08em;
+}
+
+.rail-mini-total {
+  font-size: 0.64rem;
+  font-weight: 300;
+  color: var(--text-muted);
+  letter-spacing: 0.14em;
+  margin-top: 1px;
+}
+
+/* Parte inferior del rail (visible tanto en Hero como al hacer scroll) */
+.rail-bottom-stack {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+}
+
+.rail-vertical-label {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 9.5px;
+  letter-spacing: 0.46em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.88);
+  white-space: nowrap;
+}
+
+.rail-divider-line {
+  width: 1px;
+  height: 44px;
+  background-color: rgba(255, 255, 255, 0.18);
+}
+
+.rail-quick-icons {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.rail-icon-link {
+  color: #787878;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.2s ease, transform 0.2s ease;
+}
+
+.rail-icon-link:hover {
+  color: var(--accent-gold);
+  transform: translateY(-1px);
+}
+
+.rail-icon-link svg {
+  width: 15px;
+  height: 15px;
+  stroke: currentColor;
+  stroke-width: 1.35;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* --------------------------------------------------------------------------
+   Tipografía Editorial y Marcas de Agua
+   -------------------------------------------------------------------------- */
+.display-eyebrow {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 0.72rem;
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+  color: var(--accent-gold);
+}
+
+.watermark-bg {
+  position: absolute;
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: clamp(5rem, 12vw, 10.5rem);
+  letter-spacing: 0.02em;
+  color: rgba(255, 255, 255, 0.026);
+  line-height: 0.9;
+  white-space: nowrap;
+  user-select: none;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* --------------------------------------------------------------------------
+   Iconografía SVG Minimalista (stroke-width: 1.25, #C5A47E)
+   -------------------------------------------------------------------------- */
+.icon-arch {
+  width: 20px;
+  height: 20px;
+  stroke: var(--accent-gold);
+  stroke-width: 1.25;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+
+/* --------------------------------------------------------------------------
+   Botones CTA Píldora y Secundarios Editoriales
+   -------------------------------------------------------------------------- */
+.btn-pill-gold {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  border-radius: 999px;
+  background-color: var(--accent-gold);
+  border: 1px solid var(--accent-gold);
+  color: #FFFFFF;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 0.74rem;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  padding: 14px 30px;
+  transition:
+    background-color 0.25s var(--ease-arch),
+    border-color 0.25s var(--ease-arch),
+    transform 0.2s var(--ease-arch),
+    box-shadow 0.25s var(--ease-arch);
+}
+
+.btn-pill-gold:hover {
+  background-color: var(--accent-gold-hover);
+  border-color: var(--accent-gold-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.32);
+}
+
+.btn-pill-gold:active {
+  transform: translateY(0);
+}
+
+.btn-pill-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border-radius: 999px;
+  background-color: rgba(29, 29, 29, 0.52);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 0.72rem;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  padding: 13px 24px;
+  transition:
+    border-color 0.25s var(--ease-arch),
+    background-color 0.25s var(--ease-arch),
+    color 0.25s var(--ease-arch);
+}
+
+.btn-pill-outline:hover {
+  border-color: var(--accent-gold);
+  background-color: rgba(29, 29, 29, 0.82);
+  color: var(--accent-gold);
+}
+
+/* --------------------------------------------------------------------------
+   Sliders Técnicos Personalizados
+   -------------------------------------------------------------------------- */
+input[type="range"].arch-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 22px;
+  background: transparent;
+  cursor: pointer;
+}
+
+input[type="range"].arch-range::-webkit-slider-runnable-track {
+  height: 2px;
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: 2px;
+}
+
+input[type="range"].arch-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -6px;
+  border-radius: 50%;
+  background: var(--accent-gold);
+  border: 2px solid var(--bg-deep);
+  box-shadow: 0 0 0 1px var(--accent-gold);
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+input[type="range"].arch-range::-webkit-slider-thumb:hover {
+  background: var(--accent-gold-hover);
+  transform: scale(1.15);
+}
+
+input[type="range"].arch-range::-moz-range-track {
+  height: 2px;
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: 2px;
+}
+
+input[type="range"].arch-range::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--accent-gold);
+  border: 2px solid var(--bg-deep);
+  box-shadow: 0 0 0 1px var(--accent-gold);
+}
+
+/* --------------------------------------------------------------------------
+   Toast / Notificación Editorial
+   -------------------------------------------------------------------------- */
+.arch-toast {
+  position: fixed;
+  top: 76px;
+  left: 50%;
+  transform: translate(-50%, -14px);
+  background: var(--bg-glass);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--accent-gold-border);
+  border-left: 3px solid var(--accent-gold);
+  padding: 12px 18px;
+  min-width: 280px;
+  max-width: min(92vw, 440px);
+  z-index: 120;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.28s var(--ease-arch),
+    transform 0.28s var(--ease-arch);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+}
+
+.arch-toast.is-visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.arch-toast-title {
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  font-weight: 400;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: var(--accent-gold);
+  margin-bottom: 3px;
+}
+
+.arch-toast-body {
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  font-weight: 400;
+  color: var(--text-primary);
+  line-height: 1.45;
+}
+
+/* --------------------------------------------------------------------------
+   Adaptación Responsiva del Rail Lateral y Grilla
+   -------------------------------------------------------------------------- */
+@media (max-width: 960px) {
+  .arch-grid-lines {
+    left: 0;
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .editorial-rail {
+    width: 100%;
+    height: var(--mobile-rail-height);
+    background-color: var(--bg-deep);
+    flex-direction: row;
+    padding: 0 18px;
+    border-right: none;
+    border-bottom: 1px solid var(--grid-line);
+    z-index: 55;
+  }
+
+  .rail-compact-top {
+    flex-direction: row;
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .rail-bottom-stack {
+    display: none;
+  }
+}

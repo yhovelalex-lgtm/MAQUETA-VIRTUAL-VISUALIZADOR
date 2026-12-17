@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="es" class="visor-page">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+  />
+  <title>BIM.AR — Visor de Maqueta Virtual 3D</title>
+  <meta
+    name="description"
+    content="Visor interactivo 3D y AR de maquetas virtuales BIM a escala con cortes en tiempo real, estilos arquitectónicos y despiece por especialidades."
+  />
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%231D1D1D'/%3E%3Cpolygon points='16,5 27,11 27,22 16,28 5,22 5,11' fill='none' stroke='%23C5A47E' stroke-width='1.8'/%3E%3Cline x1='16' y1='16' x2='16' y2='28' stroke='%23C5A47E' stroke-width='1.4'/%3E%3Cline x1='16' y1='16' x2='27' y2='11' stroke='%23C5A47E' stroke-width='1.4'/%3E%3Cline x1='16' y1='16' x2='5' y2='11' stroke='%23C5A47E' stroke-width='1.4'/%3E%3C/svg%3E"
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600&family=Oswald:wght@300;400;500&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./css/theme.css" />
+  <link rel="stylesheet" href="./css/visor.css" />
+
+  <!-- Importmap nativo: Three.js v0.170.0 sin bundlers -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body class="visor-page">
+  <!-- Grilla arquitectónica vertical sutil -->
+  <div class="arch-grid-lines" aria-hidden="true">
+    <span></span>
+    <span></span>
+    <span></span>
+    <span></span>
+    <span></span>
+  </div>
+
+  <!-- Contenedor WebGL Three.js -->
+  <div id="canvas-container" aria-label="Lienzo interactivo 3D de maqueta BIM"></div>
+
+  <!-- Raíz HUD compatible con WebXR DOM Overlay en Lote 2 -->
+  <div id="visor-overlay">
+    <!-- 1. Encabezado compacto translúcido -->
+    <header class="visor-header hud-interactive">
+      <div class="visor-header-left">
+        <a href="./index.html" class="btn-back-portal" id="btn-back-portal" aria-label="Volver al portal">
+          ← PORTAL
+        </a>
+        <span class="visor-index-num" id="visor-index-num">01</span>
+        <div class="visor-project-info">
+          <h1 class="visor-project-title" id="visor-project-title">CARGANDO MAQUETA…</h1>
+          <span class="visor-project-meta" id="visor-project-meta">ESCALA 1:100 · BIM</span>
+        </div>
+      </div>
+
+      <div class="visor-header-right">
+        <div class="projection-switch" role="group" aria-label="Tipo de proyección">
+          <button type="button" class="proj-btn is-active" id="btn-proj-iso">ISO</button>
+          <button type="button" class="proj-btn" id="btn-proj-persp">PERSP</button>
+        </div>
+
+        <button type="button" class="btn-ar-trigger" id="btn-ar-camera">
+          <svg class="icon-arch" viewBox="0 0 24 24" aria-hidden="true">
+            <polygon points="12 2 21 7 21 17 12 22 3 17 3 7 12 2" />
+            <polyline points="3 7 12 12 21 7" />
+            <line x1="12" y1="12" x2="12" y2="22" />
+          </svg>
+          <span><span class="btn-ar-label-long">CÁMARA </span>AR</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 2. Encuadres arquitectónicos rápidos -->
+    <nav class="quick-views-strip hud-interactive" aria-label="Vistas rápidas de cámara">
+      <button type="button" class="view-preset-btn is-active" data-view="iso" id="btn-view-iso">
+        ISO
+      </button>
+      <button type="button" class="view-preset-btn" data-view="top" id="btn-view-top">
+        PLANTA
+      </button>
+      <button type="button" class="view-preset-btn" data-view="front" id="btn-view-front">
+        ALZADO
+      </button>
+      <button type="button" class="view-preset-btn" data-view="reset" id="btn-view-reset">
+        RESET
+      </button>
+    </nav>
+
+    <!-- 3. Panel inferior colapsable (inicia compacto liberando >84% del viewport móvil) -->
+    <section
+      class="visor-bottom-dock hud-interactive is-collapsed"
+      id="visor-bottom-dock"
+      aria-label="Herramientas de inspección BIM"
+    >
+      <div class="dock-summary-bar">
+        <div class="discipline-chips-row" id="discipline-chips" aria-label="Vínculos por especialidad">
+          <!-- Generado dinámicamente desde manifest.json -->
+        </div>
+
+        <button
+          type="button"
+          class="btn-dock-toggle"
+          id="btn-dock-toggle"
+          aria-expanded="false"
+          aria-controls="dock-drawer-body"
+        >
+          <span>HERRAMIENTAS</span>
+          <span class="dock-chevron" aria-hidden="true">▲</span>
+        </button>
+      </div>
+
+      <div class="dock-drawer-body" id="dock-drawer-body">
+        <!-- Columna izquierda: Estilos + Despiece -->
+        <div class="tool-group">
+          <div class="tool-group-header">
+            <span class="tool-label">ESTILO DE MAQUETA</span>
+          </div>
+          <div class="style-selector-grid" role="group" aria-label="Estilo visual 3D">
+            <button
+              type="button"
+              class="style-mode-btn is-active"
+              data-style="clay"
+              id="btn-style-clay"
+            >
+              MAQUETA BLANCA
+            </button>
+            <button
+              type="button"
+              class="style-mode-btn"
+              data-style="specialty"
+              id="btn-style-specialty"
+            >
+              ESPECIALIDAD
+            </button>
+            <button
+              type="button"
+              class="style-mode-btn"
+              data-style="textures"
+              id="btn-style-textures"
+            >
+              TEXTURAS
+            </button>
+          </div>
+
+          <div class="tool-group-header" style="margin-top: 6px;">
+            <span class="tool-label">DESPIECE VERTICAL</span>
+            <button type="button" class="btn-tool-reset" id="btn-reset-explode">0%</button>
+          </div>
+          <div class="slider-row">
+            <label class="slider-axis-name" for="slider-explode">NIVELES</label>
+            <input
+              type="range"
+              class="arch-range"
+              id="slider-explode"
+              min="0"
+              max="100"
+              value="0"
+              step="1"
+            />
+            <span class="slider-value-readout" id="val-explode">0%</span>
+          </div>
+        </div>
+
+        <!-- Columna derecha: Cortes dinámicos X / Y (Planta) / Z -->
+        <div class="tool-group">
+          <div class="tool-group-header">
+            <span class="tool-label">CORTES SECCIONALES</span>
+            <button type="button" class="btn-tool-reset" id="btn-reset-cuts">RESTABLECER</button>
+          </div>
+
+          <div class="slider-row">
+            <label class="slider-axis-name" for="slider-cut-x">EJE X</label>
+            <input
+              type="range"
+              class="arch-range"
+              id="slider-cut-x"
+              min="0"
+              max="100"
+              value="100"
+              step="1"
+            />
+            <span class="slider-value-readout" id="val-cut-x">100%</span>
+          </div>
+
+          <div class="slider-row">
+            <label class="slider-axis-name" for="slider-cut-y">
+              EJE Y <small>(PLANTA)</small>
+            </label>
+            <input
+              type="range"
+              class="arch-range"
+              id="slider-cut-y"
+              min="0"
+              max="100"
+              value="100"
+              step="1"
+            />
+            <span class="slider-value-readout" id="val-cut-y">100%</span>
+          </div>
+
+          <div class="slider-row">
+            <label class="slider-axis-name" for="slider-cut-z">EJE Z</label>
+            <input
+              type="range"
+              class="arch-range"
+              id="slider-cut-z"
+              min="0"
+              max="100"
+              value="100"
+              step="1"
+            />
+            <span class="slider-value-readout" id="val-cut-z">100%</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Toast dentro de #visor-overlay para que también sea visible en WebXR DOM Overlay -->
+    <div class="arch-toast hud-interactive" id="visor-toast" role="status" aria-live="polite">
+      <div class="arch-toast-title" id="visor-toast-title">BIM.AR</div>
+      <div class="arch-toast-body" id="visor-toast-body"></div>
+    </div>
+  </div>
+
+  <!-- Pantalla de carga inicial -->
+  <div class="visor-loader" id="visor-loader">
+    <span class="display-eyebrow">PREPARANDO MAQUETA VIRTUAL</span>
+    <div class="loader-bar-track" aria-hidden="true">
+      <div class="loader-bar-fill"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { createSceneManager } from './js/sceneManager.js';
+    import { loadProjectModels } from './js/modelLoader.js';
+    import { createToolsController } from './js/toolsController.js';
+    import { initAR } from './js/arController.js';
+
+    const params = new URLSearchParams(window.location.search);
+    const requestedId = params.get('p') || 'demo-pabellon';
+
+    const loaderEl = document.getElementById('visor-loader');
+    const titleEl = document.getElementById('visor-project-title');
+    const metaEl = document.getElementById('visor-project-meta');
+    const overlayEl = document.getElementById('visor-overlay');
+    const dockEl = document.getElementById('visor-bottom-dock');
+    const btnDockToggle = document.getElementById('btn-dock-toggle');
+    const chipsContainer = document.getElementById('discipline-chips');
+
+    const btnProjIso = document.getElementById('btn-proj-iso');
+    const btnProjPersp = document.getElementById('btn-proj-persp');
+    const viewButtons = Array.from(document.querySelectorAll('.view-preset-btn'));
+    const styleButtons = Array.from(document.querySelectorAll('.style-mode-btn'));
+
+    const sliderCutX = document.getElementById('slider-cut-x');
+    const sliderCutY = document.getElementById('slider-cut-y');
+    const sliderCutZ = document.getElementById('slider-cut-z');
+    const valCutX = document.getElementById('val-cut-x');
+    const valCutY = document.getElementById('val-cut-y');
+    const valCutZ = document.getElementById('val-cut-z');
+    const btnResetCuts = document.getElementById('btn-reset-cuts');
+
+    const sliderExplode = document.getElementById('slider-explode');
+    const valExplode = document.getElementById('val-explode');
+    const btnResetExplode = document.getElementById('btn-reset-explode');
+
+    function showVisorToast(title, body) {
+      const toast = document.getElementById('visor-toast');
+      document.getElementById('visor-toast-title').textContent = title;
+      document.getElementById('visor-toast-body').textContent = body;
+      toast.classList.add('is-visible');
+      setTimeout(() => toast.classList.remove('is-visible'), 3600);
+    }
+
+    function syncProjectionUI(mode) {
+      btnProjIso.classList.toggle('is-active', mode === 'iso');
+      btnProjPersp.classList.toggle('is-active', mode === 'persp');
+    }
+
+    async function resolveManifestInfo(projectId) {
+      try {
+        const catRes = await fetch('./models/catalog.json');
+        if (catRes.ok) {
+          const catalog = await catRes.json();
+          const entry = (catalog.projects || []).find((item) => item.id === projectId);
+          if (entry && entry.manifest) {
+            return { manifestUrl: entry.manifest, catalogEntry: entry };
+          }
+        }
+      } catch (_err) {
+        // Fallback directo a carpeta de proyecto
+      }
+      return {
+        manifestUrl: `./models/${encodeURIComponent(projectId)}/manifest.json`,
+        catalogEntry: null
+      };
+    }
+
+    async function bootstrapVisor() {
+      const canvasContainer = document.getElementById('canvas-container');
+      const sceneMgr = createSceneManager(canvasContainer);
+
+      try {
+        const { manifestUrl, catalogEntry } = await resolveManifestInfo(requestedId);
+        const manifestRes = await fetch(manifestUrl);
+        if (!manifestRes.ok) {
+          throw new Error(`No se encontró manifest en ${manifestUrl} (HTTP ${manifestRes.status})`);
+        }
+        const manifest = await manifestRes.json();
+
+        const scaleLabel = catalogEntry?.scale || `1:${manifest.defaultScale || 100}`;
+        const locationLabel = catalogEntry?.location ? ` · ${catalogEntry.location}` : '';
+        const indexEl = document.getElementById('visor-index-num');
+        if (indexEl && catalogEntry?.index) {
+          indexEl.textContent = catalogEntry.index;
+        }
+        titleEl.textContent = manifest.title || requestedId.toUpperCase();
+        metaEl.textContent = `ESCALA ${scaleLabel}${locationLabel}`;
+        document.title = `${manifest.title || 'Visor'} — BIM.AR`;
+
+        const { disciplineRecords, masterBox } = await loadProjectModels({
+          manifest,
+          manifestUrl,
+          modelContainer: sceneMgr.modelContainer
+        });
+
+        sceneMgr.frameToMasterBox(masterBox);
+        syncProjectionUI(sceneMgr.getProjectionMode());
+
+        const tools = createToolsController({
+          renderer: sceneMgr.renderer,
+          modelContainer: sceneMgr.modelContainer,
+          disciplineRecords
+        });
+
+        // Inicializar módulo stub de AR (contrato listo para Lote 2)
+        initAR({
+          renderer: sceneMgr.renderer,
+          scene: sceneMgr.scene,
+          maquetteRoot: sceneMgr.maquetteRoot,
+          modelContainer: sceneMgr.modelContainer,
+          overlayEl,
+          onUpdateClipping: () => tools.updateClippingPlanes()
+        });
+
+        // Renderizar chips interactivos de especialidades
+        const onlyDiscipline = params.get('only');
+        chipsContainer.innerHTML = '';
+        disciplineRecords.forEach((rec) => {
+          const initialVisible = onlyDiscipline ? rec.code === onlyDiscipline : true;
+          if (!initialVisible) {
+            tools.setDisciplineVisibility(rec.code, false);
+          }
+
+          const chip = document.createElement('button');
+          chip.type = 'button';
+          chip.className = `discipline-chip ${initialVisible ? 'is-active' : 'is-muted'}`;
+          chip.id = `chip-disc-${rec.code}`;
+          chip.style.setProperty('--chip-color', rec.color || '#C5A47E');
+          chip.setAttribute('aria-pressed', String(initialVisible));
+          chip.title = `${rec.name} (${rec.code})`;
+          chip.innerHTML = `
+            <span class="discipline-chip-swatch" aria-hidden="true"></span>
+            <span>${rec.code}</span>
+          `;
+
+          chip.addEventListener('click', () => {
+            const nowVisible = tools.toggleDiscipline(rec.code);
+            chip.classList.toggle('is-active', nowVisible);
+            chip.classList.toggle('is-muted', !nowVisible);
+            chip.setAttribute('aria-pressed', String(nowVisible));
+          });
+
+          chipsContainer.appendChild(chip);
+        });
+
+        // Aplicar presets opcionales de estilo o despiece provenientes de láminas del portal
+        const initialStyle = params.get('style');
+        if (initialStyle && ['clay', 'specialty', 'textures'].includes(initialStyle)) {
+          tools.applyStyle(initialStyle);
+          styleButtons.forEach((b) => {
+            b.classList.toggle('is-active', b.getAttribute('data-style') === initialStyle);
+          });
+        }
+
+        const initialExplode = Number(params.get('explode'));
+        if (!Number.isNaN(initialExplode) && initialExplode > 0 && initialExplode <= 100) {
+          sliderExplode.value = String(initialExplode);
+          valExplode.textContent = `${initialExplode}%`;
+          tools.setExplode(initialExplode / 100);
+        }
+
+        // Expandir / colapsar panel inferior
+        btnDockToggle.addEventListener('click', () => {
+          const isCollapsed = dockEl.classList.toggle('is-collapsed');
+          btnDockToggle.setAttribute('aria-expanded', String(!isCollapsed));
+        });
+
+        // Conmutador ISO / PERSP conservando target
+        btnProjIso.addEventListener('click', () => {
+          syncProjectionUI(sceneMgr.setProjectionMode('iso'));
+        });
+        btnProjPersp.addEventListener('click', () => {
+          syncProjectionUI(sceneMgr.setProjectionMode('persp'));
+        });
+
+        // Botones de encuadre rápido: ISO, PLANTA, ALZADO, RESET
+        viewButtons.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const preset = btn.getAttribute('data-view');
+            const newProjMode = sceneMgr.setPresetView(preset);
+            syncProjectionUI(newProjMode);
+
+            viewButtons.forEach((b) => b.classList.remove('is-active'));
+            btn.classList.add('is-active');
+          });
+        });
+
+        // Selector de 3 Estilos visuales
+        styleButtons.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const styleName = btn.getAttribute('data-style');
+            tools.applyStyle(styleName);
+            styleButtons.forEach((b) => b.classList.remove('is-active'));
+            btn.classList.add('is-active');
+          });
+        });
+
+        // Sliders de Cortes X, Y (Planta), Z
+        const bindCutSlider = (sliderEl, readoutEl, axis) => {
+          sliderEl.addEventListener('input', () => {
+            const pct = Number(sliderEl.value);
+            readoutEl.textContent = `${pct}%`;
+            tools.setCut(axis, pct / 100);
+          });
+        };
+        bindCutSlider(sliderCutX, valCutX, 'x');
+        bindCutSlider(sliderCutY, valCutY, 'y');
+        bindCutSlider(sliderCutZ, valCutZ, 'z');
+
+        btnResetCuts.addEventListener('click', () => {
+          sliderCutX.value = '100';
+          sliderCutY.value = '100';
+          sliderCutZ.value = '100';
+          valCutX.textContent = '100%';
+          valCutY.textContent = '100%';
+          valCutZ.textContent = '100%';
+          tools.resetCuts();
+        });
+
+        // Slider de Despiece Vertical
+        sliderExplode.addEventListener('input', () => {
+          const pct = Number(sliderExplode.value);
+          valExplode.textContent = `${pct}%`;
+          tools.setExplode(pct / 100);
+        });
+
+        btnResetExplode.addEventListener('click', () => {
+          sliderExplode.value = '0';
+          valExplode.textContent = '0%';
+          tools.setExplode(0);
+        });
+      } catch (error) {
+        console.error('[BIM.AR Visor] Error inicializando proyecto:', error);
+        titleEl.textContent = 'PROYECTO NO ENCONTRADO';
+        showVisorToast('ERROR DE CARGA', error.message || 'No se pudo abrir la maqueta solicitada.');
+      } finally {
+        loaderEl.classList.add('is-hidden');
+      }
+    }
+
+    bootstrapVisor();
+  </script>
+</body>
+</html>

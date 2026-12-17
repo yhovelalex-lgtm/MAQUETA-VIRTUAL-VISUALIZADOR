@@ -1,0 +1,10 @@
+{
+  "id": "demo-pabellon",
+  "title": "PABELLÓN MODULAR DEMO",
+  "defaultScale": 100,
+  "disciplines": [
+    { "code": "ARQ", "name": "Arquitectura", "file": "procedural", "color": "#EAE4DA", "ghostOpacity": 0.42, "explodeOrder": 1 },
+    { "code": "EST", "name": "Estructuras", "file": "procedural", "color": "#7A8490", "ghostOpacity": 1.0, "explodeOrder": 0 },
+    { "code": "MEP", "name": "Instalaciones", "file": "procedural", "color": "#C5A47E", "ghostOpacity": 1.0, "explodeOrder": 2 }
+  ]
+}

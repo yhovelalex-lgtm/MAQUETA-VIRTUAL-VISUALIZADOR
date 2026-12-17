@@ -77,10 +77,24 @@
           </svg>
           <span><span class="btn-ar-label-long">CÁMARA </span>AR</span>
         </button>
+
+        <!-- Controles exclusivos de sesión WebXR activa -->
+        <button type="button" class="btn-ar-relocate is-hidden" id="btn-ar-relocate">
+          REUBICAR
+        </button>
+        <button type="button" class="btn-ar-exit" id="btn-ar-exit">
+          SALIR AR ✕
+        </button>
       </div>
     </header>
 
-    <!-- 2. Encuadres arquitectónicos rápidos -->
+    <!-- Píldora discreta de instrucciones Hit-Test durante cámara AR -->
+    <div class="ar-status-pill hud-interactive" id="ar-status-pill" role="status" aria-live="polite">
+      <span class="ar-status-dot" aria-hidden="true"></span>
+      <span id="ar-status-text">Apunta a una mesa iluminada y mueve suavemente el celular</span>
+    </div>
+
+    <!-- 2. Encuadres arquitectónicos rápidos (modo 3D) -->
     <nav class="quick-views-strip hud-interactive" aria-label="Vistas rápidas de cámara">
       <button type="button" class="view-preset-btn is-active" data-view="iso" id="btn-view-iso">
         ISO
@@ -96,134 +110,205 @@
       </button>
     </nav>
 
-    <!-- 3. Panel inferior colapsable (inicia compacto liberando >84% del viewport móvil) -->
-    <section
-      class="visor-bottom-dock hud-interactive is-collapsed"
-      id="visor-bottom-dock"
-      aria-label="Herramientas de inspección BIM"
-    >
-      <div class="dock-summary-bar">
-        <div class="discipline-chips-row" id="discipline-chips" aria-label="Vínculos por especialidad">
-          <!-- Generado dinámicamente desde manifest.json -->
+    <!-- Contenedor inferior agrupando controles de mesa AR + dock de herramientas BIM -->
+    <div class="visor-bottom-stack">
+      <!-- Barra exclusiva de modo AR: Escala arquitectónica física + Rotación en mesa -->
+      <section
+        class="ar-table-controls hud-interactive"
+        id="ar-table-controls"
+        aria-label="Escala física y rotación sobre mesa"
+      >
+        <div class="ar-scale-row">
+          <span class="ar-control-tag">ESCALA</span>
+          <div class="ar-scale-pills" role="group" aria-label="Escala física de maqueta">
+            <button type="button" class="ar-scale-btn" data-scale="50" id="btn-scale-50">1:50</button>
+            <button type="button" class="ar-scale-btn is-active" data-scale="100" id="btn-scale-100">1:100</button>
+            <button type="button" class="ar-scale-btn" data-scale="200" id="btn-scale-200">1:200</button>
+            <button type="button" class="ar-scale-btn" data-scale="500" id="btn-scale-500">1:500</button>
+          </div>
         </div>
 
+        <div class="ar-rotation-row">
+          <label class="ar-control-tag" for="slider-ar-rotation">GIRO MESA</label>
+          <input
+            type="range"
+            class="arch-range"
+            id="slider-ar-rotation"
+            min="0"
+            max="360"
+            value="0"
+            step="1"
+          />
+          <span class="slider-value-readout" id="val-ar-rotation">0°</span>
+        </div>
+      </section>
+
+      <!-- 3. Panel inferior colapsable (inicia compacto liberando >84% del viewport móvil) -->
+      <section
+        class="visor-bottom-dock hud-interactive is-collapsed"
+        id="visor-bottom-dock"
+        aria-label="Herramientas de inspección BIM"
+      >
+        <div class="dock-summary-bar">
+          <div class="discipline-chips-row" id="discipline-chips" aria-label="Vínculos por especialidad">
+            <!-- Generado dinámicamente desde manifest.json -->
+          </div>
+
+          <button
+            type="button"
+            class="btn-dock-toggle"
+            id="btn-dock-toggle"
+            aria-expanded="false"
+            aria-controls="dock-drawer-body"
+          >
+            <span>HERRAMIENTAS</span>
+            <span class="dock-chevron" aria-hidden="true">▲</span>
+          </button>
+        </div>
+
+        <div class="dock-drawer-body" id="dock-drawer-body">
+          <!-- Columna izquierda: Estilos + Despiece -->
+          <div class="tool-group">
+            <div class="tool-group-header">
+              <span class="tool-label">ESTILO DE MAQUETA</span>
+            </div>
+            <div class="style-selector-grid" role="group" aria-label="Estilo visual 3D">
+              <button
+                type="button"
+                class="style-mode-btn is-active"
+                data-style="clay"
+                id="btn-style-clay"
+              >
+                MAQUETA BLANCA
+              </button>
+              <button
+                type="button"
+                class="style-mode-btn"
+                data-style="specialty"
+                id="btn-style-specialty"
+              >
+                ESPECIALIDAD
+              </button>
+              <button
+                type="button"
+                class="style-mode-btn"
+                data-style="textures"
+                id="btn-style-textures"
+              >
+                TEXTURAS
+              </button>
+            </div>
+
+            <div class="tool-group-header" style="margin-top: 6px;">
+              <span class="tool-label">DESPIECE VERTICAL</span>
+              <button type="button" class="btn-tool-reset" id="btn-reset-explode">0%</button>
+            </div>
+            <div class="slider-row">
+              <label class="slider-axis-name" for="slider-explode">NIVELES</label>
+              <input
+                type="range"
+                class="arch-range"
+                id="slider-explode"
+                min="0"
+                max="100"
+                value="0"
+                step="1"
+              />
+              <span class="slider-value-readout" id="val-explode">0%</span>
+            </div>
+          </div>
+
+          <!-- Columna derecha: Cortes dinámicos X / Y (Planta) / Z -->
+          <div class="tool-group">
+            <div class="tool-group-header">
+              <span class="tool-label">CORTES SECCIONALES</span>
+              <button type="button" class="btn-tool-reset" id="btn-reset-cuts">RESTABLECER</button>
+            </div>
+
+            <div class="slider-row">
+              <label class="slider-axis-name" for="slider-cut-x">EJE X</label>
+              <input
+                type="range"
+                class="arch-range"
+                id="slider-cut-x"
+                min="0"
+                max="100"
+                value="100"
+                step="1"
+              />
+              <span class="slider-value-readout" id="val-cut-x">100%</span>
+            </div>
+
+            <div class="slider-row">
+              <label class="slider-axis-name" for="slider-cut-y">
+                EJE Y <small>(PLANTA)</small>
+              </label>
+              <input
+                type="range"
+                class="arch-range"
+                id="slider-cut-y"
+                min="0"
+                max="100"
+                value="100"
+                step="1"
+              />
+              <span class="slider-value-readout" id="val-cut-y">100%</span>
+            </div>
+
+            <div class="slider-row">
+              <label class="slider-axis-name" for="slider-cut-z">EJE Z</label>
+              <input
+                type="range"
+                class="arch-range"
+                id="slider-cut-z"
+                min="0"
+                max="100"
+                value="100"
+                step="1"
+              />
+              <span class="slider-value-readout" id="val-cut-z">100%</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Modal compacto AR (Invitación QR en Escritorio / Aviso Chrome-Safari en WebView) -->
+    <div
+      class="ar-device-modal-backdrop hud-interactive"
+      id="ar-device-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="ar-modal-title"
+      aria-hidden="true"
+    >
+      <div class="ar-device-modal-card">
         <button
           type="button"
-          class="btn-dock-toggle"
-          id="btn-dock-toggle"
-          aria-expanded="false"
-          aria-controls="dock-drawer-body"
+          class="ar-device-modal-close"
+          id="ar-modal-close"
+          aria-label="Cerrar aviso AR"
         >
-          <span>HERRAMIENTAS</span>
-          <span class="dock-chevron" aria-hidden="true">▲</span>
+          ✕
+        </button>
+
+        <p class="display-eyebrow" id="ar-modal-eyebrow">CÁMARA AR MÓVIL · ESCALA EN MESA</p>
+        <h2 class="ar-device-modal-title" id="ar-modal-title">PROYECTAR EN TU MESA</h2>
+        <p class="ar-device-modal-body" id="ar-modal-body">
+          Escanea desde tu celular para proyectar la maqueta en tu mesa.
+        </p>
+
+        <div class="ar-device-qr-wrap" id="ar-modal-qr-wrap">
+          <div class="ar-device-qr-mount" id="ar-modal-qr-mount" aria-label="Código QR de esta maqueta"></div>
+        </div>
+
+        <div class="ar-device-url-box" id="ar-modal-url"></div>
+
+        <button type="button" class="btn-pill-gold ar-device-copy-btn" id="btn-ar-copy-url">
+          <span>COPIAR ENLACE</span>
         </button>
       </div>
-
-      <div class="dock-drawer-body" id="dock-drawer-body">
-        <!-- Columna izquierda: Estilos + Despiece -->
-        <div class="tool-group">
-          <div class="tool-group-header">
-            <span class="tool-label">ESTILO DE MAQUETA</span>
-          </div>
-          <div class="style-selector-grid" role="group" aria-label="Estilo visual 3D">
-            <button
-              type="button"
-              class="style-mode-btn is-active"
-              data-style="clay"
-              id="btn-style-clay"
-            >
-              MAQUETA BLANCA
-            </button>
-            <button
-              type="button"
-              class="style-mode-btn"
-              data-style="specialty"
-              id="btn-style-specialty"
-            >
-              ESPECIALIDAD
-            </button>
-            <button
-              type="button"
-              class="style-mode-btn"
-              data-style="textures"
-              id="btn-style-textures"
-            >
-              TEXTURAS
-            </button>
-          </div>
-
-          <div class="tool-group-header" style="margin-top: 6px;">
-            <span class="tool-label">DESPIECE VERTICAL</span>
-            <button type="button" class="btn-tool-reset" id="btn-reset-explode">0%</button>
-          </div>
-          <div class="slider-row">
-            <label class="slider-axis-name" for="slider-explode">NIVELES</label>
-            <input
-              type="range"
-              class="arch-range"
-              id="slider-explode"
-              min="0"
-              max="100"
-              value="0"
-              step="1"
-            />
-            <span class="slider-value-readout" id="val-explode">0%</span>
-          </div>
-        </div>
-
-        <!-- Columna derecha: Cortes dinámicos X / Y (Planta) / Z -->
-        <div class="tool-group">
-          <div class="tool-group-header">
-            <span class="tool-label">CORTES SECCIONALES</span>
-            <button type="button" class="btn-tool-reset" id="btn-reset-cuts">RESTABLECER</button>
-          </div>
-
-          <div class="slider-row">
-            <label class="slider-axis-name" for="slider-cut-x">EJE X</label>
-            <input
-              type="range"
-              class="arch-range"
-              id="slider-cut-x"
-              min="0"
-              max="100"
-              value="100"
-              step="1"
-            />
-            <span class="slider-value-readout" id="val-cut-x">100%</span>
-          </div>
-
-          <div class="slider-row">
-            <label class="slider-axis-name" for="slider-cut-y">
-              EJE Y <small>(PLANTA)</small>
-            </label>
-            <input
-              type="range"
-              class="arch-range"
-              id="slider-cut-y"
-              min="0"
-              max="100"
-              value="100"
-              step="1"
-            />
-            <span class="slider-value-readout" id="val-cut-y">100%</span>
-          </div>
-
-          <div class="slider-row">
-            <label class="slider-axis-name" for="slider-cut-z">EJE Z</label>
-            <input
-              type="range"
-              class="arch-range"
-              id="slider-cut-z"
-              min="0"
-              max="100"
-              value="100"
-              step="1"
-            />
-            <span class="slider-value-readout" id="val-cut-z">100%</span>
-          </div>
-        </div>
-      </div>
-    </section>
+    </div>
 
     <!-- Toast dentro de #visor-overlay para que también sea visible en WebXR DOM Overlay -->
     <div class="arch-toast hud-interactive" id="visor-toast" role="status" aria-live="polite">
@@ -239,6 +324,9 @@
       <div class="loader-bar-fill"></div>
     </div>
   </div>
+
+  <!-- Generador QR ligero para modal de escritorio -->
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 
   <script type="module">
     import { createSceneManager } from './js/sceneManager.js';
@@ -339,18 +427,9 @@
 
         const tools = createToolsController({
           renderer: sceneMgr.renderer,
-          modelContainer: sceneMgr.modelContainer,
-          disciplineRecords
-        });
-
-        // Inicializar módulo stub de AR (contrato listo para Lote 2)
-        initAR({
-          renderer: sceneMgr.renderer,
-          scene: sceneMgr.scene,
           maquetteRoot: sceneMgr.maquetteRoot,
           modelContainer: sceneMgr.modelContainer,
-          overlayEl,
-          onUpdateClipping: () => tools.updateClippingPlanes()
+          disciplineRecords
         });
 
         // Renderizar chips interactivos de especialidades
@@ -383,6 +462,26 @@
 
           chipsContainer.appendChild(chip);
         });
+
+        // Inicializar módulo completo de Cámara AR (Lote 2: WebXR Hit-Test + iOS USDZ + QR/WebView)
+        const ar = initAR({
+          renderer: sceneMgr.renderer,
+          scene: sceneMgr.scene,
+          maquetteRoot: sceneMgr.maquetteRoot,
+          modelContainer: sceneMgr.modelContainer,
+          overlayEl,
+          onUpdateClipping: () => tools.updateClippingPlanes(),
+          sceneMgr,
+          manifest
+        });
+
+        window.__BIM_VISOR__ = {
+          sceneMgr,
+          tools,
+          ar,
+          disciplineRecords,
+          masterBox
+        };
 
         // Aplicar presets opcionales de estilo o despiece provenientes de láminas del portal
         const initialStyle = params.get('style');

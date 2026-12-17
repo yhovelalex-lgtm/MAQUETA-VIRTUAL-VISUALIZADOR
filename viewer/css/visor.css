@@ -490,6 +490,306 @@ body.visor-page {
 }
 
 /* --------------------------------------------------------------------------
+   4. MODO CÁMARA AR (LOTE 2: WEBXR DOM OVERLAY + CONTROLES DE MESA + MODAL QR)
+   -------------------------------------------------------------------------- */
+.is-hidden {
+  display: none !important;
+}
+
+body.is-ar-active,
+body.is-ar-active html {
+  background-color: transparent !important;
+}
+
+body.is-ar-active .arch-grid-lines {
+  display: none;
+}
+
+/* Botones REUBICAR y SALIR AR en encabezado (solo visibles en sesión AR) */
+.btn-ar-relocate,
+.btn-ar-exit {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-size: 0.66rem;
+  font-weight: 400;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  padding: 7px 13px;
+  white-space: nowrap;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.btn-ar-relocate {
+  background: rgba(29, 29, 29, 0.85);
+  border: 1px solid var(--accent-gold);
+  color: var(--accent-gold);
+}
+
+.btn-ar-relocate:hover {
+  background: var(--accent-gold-soft);
+  color: #FFFFFF;
+}
+
+.btn-ar-exit {
+  background: var(--bg-deep);
+  border: 1px solid rgba(255, 255, 255, 0.36);
+  color: #FFFFFF;
+}
+
+.btn-ar-exit:hover {
+  border-color: var(--accent-gold);
+  color: var(--accent-gold);
+}
+
+#visor-overlay.is-ar-active .btn-back-portal,
+#visor-overlay.is-ar-active .projection-switch,
+#visor-overlay.is-ar-active .btn-ar-trigger,
+#visor-overlay.is-ar-active .quick-views-strip {
+  display: none;
+}
+
+#visor-overlay.is-ar-active .btn-ar-relocate,
+#visor-overlay.is-ar-active .btn-ar-exit {
+  display: inline-flex;
+}
+
+/* Píldora superior de detección Hit-Test */
+.ar-status-pill {
+  display: none;
+  align-self: center;
+  margin-top: 10px;
+  margin-bottom: auto;
+  align-items: center;
+  gap: 10px;
+  background: var(--bg-glass);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--accent-gold-border);
+  border-radius: 999px;
+  padding: 8px 18px;
+  max-width: min(92vw, 460px);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+}
+
+#visor-overlay.is-ar-active .ar-status-pill.is-visible {
+  display: inline-flex;
+}
+
+.ar-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--accent-gold);
+  flex-shrink: 0;
+  animation: arPulseDot 1.4s infinite ease-in-out;
+}
+
+@keyframes arPulseDot {
+  0%, 100% { transform: scale(0.9); opacity: 0.55; }
+  50% { transform: scale(1.2); opacity: 1; }
+}
+
+#ar-status-text {
+  font-family: var(--font-body);
+  font-size: 0.74rem;
+  font-weight: 400;
+  color: var(--text-primary);
+  line-height: 1.35;
+}
+
+/* Stack inferior: controles de mesa AR + dock de herramientas */
+.visor-bottom-stack {
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ar-table-controls {
+  display: none;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--bg-glass);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--border-subtle);
+  border-left: 2px solid var(--accent-gold);
+  padding: 9px 12px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.42);
+}
+
+#visor-overlay.is-ar-active .ar-table-controls {
+  display: flex;
+}
+
+.ar-scale-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.ar-control-tag {
+  font-family: var(--font-display);
+  font-size: 0.64rem;
+  font-weight: 400;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: var(--accent-gold);
+  white-space: nowrap;
+}
+
+.ar-scale-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.ar-scale-btn {
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--bg-deep);
+  border: 1px solid var(--border-subtle);
+  font-family: var(--font-display);
+  font-size: 0.64rem;
+  font-weight: 400;
+  letter-spacing: 0.16em;
+  color: var(--text-secondary);
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.ar-scale-btn.is-active,
+.ar-scale-btn:hover {
+  background: var(--accent-gold);
+  border-color: var(--accent-gold);
+  color: #FFFFFF;
+}
+
+.ar-rotation-row {
+  display: grid;
+  grid-template-columns: 72px 1fr 40px;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Modal compacto para Escritorio (QR) y WebViews integrados */
+.ar-device-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  background: rgba(14, 14, 14, 0.8);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.24s var(--ease-arch);
+}
+
+.ar-device-modal-backdrop.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.ar-device-modal-card {
+  position: relative;
+  width: 100%;
+  max-width: 400px;
+  background: var(--bg-deep);
+  border: 1px solid var(--accent-gold-border);
+  border-left: 3px solid var(--accent-gold);
+  padding: 28px 24px 24px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+}
+
+.ar-device-modal-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+
+.ar-device-modal-close:hover {
+  border-color: var(--accent-gold);
+  color: #FFFFFF;
+}
+
+.ar-device-modal-title {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 1.18rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--text-primary);
+  margin: 6px 0 8px;
+}
+
+.ar-device-modal-body {
+  font-family: var(--font-body);
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  line-height: 1.55;
+  margin-bottom: 18px;
+}
+
+.ar-device-qr-wrap {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 16px;
+}
+
+.ar-device-qr-mount {
+  width: 224px;
+  height: 224px;
+  padding: 14px;
+  background: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 0 1px rgba(197, 164, 126, 0.35);
+}
+
+.ar-device-qr-mount canvas,
+.ar-device-qr-mount img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.ar-device-url-box {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border-subtle);
+  padding: 8px 10px;
+  font-family: monospace;
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+  word-break: break-all;
+  text-align: center;
+  margin-bottom: 16px;
+}
+
+.ar-device-copy-btn {
+  width: 100%;
+}
+
+/* --------------------------------------------------------------------------
    Optimización Mobile-First (390x844 y menores)
    -------------------------------------------------------------------------- */
 @media (max-width: 720px) {
@@ -528,9 +828,11 @@ body.visor-page {
     letter-spacing: 0.14em;
   }
 
-  .btn-ar-trigger {
+  .btn-ar-trigger,
+  .btn-ar-relocate,
+  .btn-ar-exit {
     padding: 6px 10px;
-    font-size: 0.64rem;
+    font-size: 0.62rem;
     letter-spacing: 0.16em;
   }
 

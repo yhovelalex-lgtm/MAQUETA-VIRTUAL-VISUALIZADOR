@@ -37,7 +37,7 @@ El sistema separa estrictamente dos entornos desacoplados por contratos JSON y a
     │   ├── sceneManager.js     # Escena Three.js, luces de estudio, ShadowMaterial, Iso/Persp
     │   ├── modelLoader.js      # Carga GLB Draco o demo procedural + alineación global masterBox
     │   ├── toolsController.js  # Estilos (Clay/Especialidad/Texturas), Cortes X/Y/Z, Despiece
-    │   └── arController.js     # Interfaz stub lista para Lote 2 (WebXR Hit-Test + USDZ)
+    │   └── arController.js     # Cámara AR (WebXR Hit-Test + DOM Overlay + iOS USDZ + QR/WebView)
     └── models/
         ├── catalog.json        # Índice maestro de proyectos para el portal
         └── demo-pabellon/
@@ -155,53 +155,57 @@ Los vínculos exportados desde Revit comparten un origen de proyecto/coordenadas
 3. Con `modelContainer.position.set(0, 0, 0)`, se calcula una única caja envolvente maestra `masterBox = new THREE.Box3().setFromObject(modelContainer)`.
 4. Se traslada únicamente `modelContainer.position` a `(-center.x, -masterBox.min.y, -center.z)`, dejando la huella centrada en `(0, 0)` y la cota inferior exacta apoyada sobre `Y = 0` (`shadowFloor`).
 
-### 5.3 Cortes Seccionales Macizos y Presupuesto Móvil
+### 5.3 Cortes Seccionales Macizos, Transformación `maquetteRoot.matrixWorld` y Presupuesto Móvil
 - **Aristas técnicas (`EdgesGeometry`):** Umbral de `28°`, color `#1D1D1D`, opacidad `0.24`. Se generan automáticamente **solo si** el conteo total de triángulos del proyecto es `< 150,000` para proteger la fluidez en GPUs móviles.
-- **Cortes X / Y (Planta) / Z:** 3 instancias de `THREE.Plane` asignadas a `renderer.clippingPlanes` interpoladas sobre el `Box3` actual de `modelContainer` en **coordenadas de mundo** (con margen `+2%` al `100%`).
+- **Cortes X / Y (Planta) / Z sincronizados con AR:** Los 3 planos locales se calculan en el espacio de `maquetteRoot` (incorporando el centrado de `modelContainer` y el desplazamiento vertical de `DESPIECE`) y se proyectan a coordenadas de mundo mediante `maquetteRoot.updateMatrixWorld(true)` y `worldPlane.copy(localPlane).applyMatrix4(maquetteRoot.matrixWorld)` (con margen `+2%` al `100%`). Así los cortes siguen alineados exactamente con los muros tras posar, escalar (`1:50`–`1:500`) o rotar (`0°–360°`) la maqueta sobre una mesa física.
 - **Relleno de sección (`BackSide` Poché):** Cada malla sólida no vidriada referencia su misma `BufferGeometry` en un nodo hijo `side: THREE.BackSide` con material mate oscuro `#1D1D1D` (`roughness: 1`, `polygonOffset: true`). Este pase permanece sincronizado con transformaciones, visibilidad por especialidad y despiece, y se desactiva en vidrios o cuando `ARQ` entra en modo fantasma (`opacity < 1`).
 
 ### 5.4 Contrato de Integración AR (`viewer/js/arController.js`)
-Firma inmutable expuesta desde el Lote 1 y consumida por `visor.html`:
+Firma activa consumida por `visor.html`:
 
 ```js
 export function initAR({
-  renderer,          // THREE.WebGLRenderer
+  renderer,          // THREE.WebGLRenderer (xr.enabled = true)
   scene,             // THREE.Scene
-  maquetteRoot,      // THREE.Group (ancla de posición y escala física 1:N)
-  modelContainer,    // THREE.Group (contenedor de disciplinas alineadas)
+  maquetteRoot,      // THREE.Group (ancla física en mesa: posición, rotación Y y escala 1:N)
+  modelContainer,    // THREE.Group (contenedor de disciplinas alineadas por masterBox)
   overlayEl,         // HTMLElement (#visor-overlay para WebXR dom-overlay)
-  onUpdateClipping,  // () => void (recalcula planos de corte en mundo tras mover/escalar maquetteRoot)
-  manifest           // Objeto manifest.json activo (opcional, defaultScale / usdz)
+  onUpdateClipping,  // () => void (recalcula planos de corte vía maquetteRoot.matrixWorld)
+  sceneMgr,          // Controlador de escena (setARBackgroundMode + updateShadowForAR + onTick)
+  manifest           // Objeto manifest.json activo (defaultScale / id)
 })
 ```
+
+**Eventos y Garantías del Módulo AR:**
+- **Protección `beforexrselect`:** Todos los paneles, chips, botones y sliders dentro de `#visor-overlay` interceptan el evento `beforexrselect` ejecutando `event.preventDefault()` (además de guarda temporal táctil) para impedir que manipular herramientas del HUD dispare un `select` XR que reubique la maqueta por error.
+- **Sombra realista a escala (`updateShadowForAR`):** `sceneManager.js` reajusta el frustum y `normalBias` de la luz direccional principal al radio escalado y posición de `maquetteRoot` sobre la mesa, manteniendo sombras de contacto nítidas sobre `shadowFloor` incluso a escalas `1:200` o `1:500`.
+- **Exportación limpia iOS (`buildUSDZArrayBuffer`):** Clona únicamente los `THREE.Mesh` primarios visibles con su estilo activo (`Clay`, `Especialidad` o `Texturas`) y despiece actual, excluyendo `LineSegments` y mallas auxiliares `BackSide` incompatibles con USDZ, y lanza AR Quick Look vía `<a rel="ar" download="<id>.usdz"><img/></a>`.
 
 ---
 
 ## 6. Plan Maestro por Lotes Secuenciales
 
-### Lote 0 — Especificación y Cimientos del Repositorio *(Sesión Actual)*
+### Lote 0 — Especificación y Cimientos del Repositorio ✅ *[COMPLETADO]*
 - Creación de `SPEC.md` maestro, `.gitignore` y marcador `publisher/README.md`.
 - Congelación de contratos `catalog.json`, `manifest.json` y firmas entre módulos ES.
 
-### Lote 1 — Portal Editorial + Visor 3D Isométrico Completo *(Sesión Actual)*
-- **Portal (`viewer/index.html`, `portal.css`, `portal.js`):** Hero editorial full-screen con navegación entre proyectos de `catalog.json`, sección `SOBRE EL SISTEMA` en 3 columnas sobre grilla vertical, catálogo `PROYECTOS` y modal generador de QR con descarga PNG y copiado de URL hacia `visor.html?p=<id>`.
+### Lote 1 — Portal Editorial + Visor 3D Isométrico Completo ✅ *[COMPLETADO]*
+- **Portal (`viewer/index.html`, `portal.css`, `portal.js`):** Diseño editorial estilo `go.arch` con esquina superior izquierda escalonada, Hero arquitectónico full-screen, sección `SOBRE EL SISTEMA` en 3 columnas sobre grilla vertical, tira de 4 láminas verticales `CATÁLOGO PROYECTOS` y modal generador de QR con descarga PNG y copiado de URL hacia `visor.html?p=<id>`.
 - **Visor 3D Mobile-First (`viewer/visor.html`, `visor.css`, `sceneManager.js`, `modelLoader.js`, `toolsController.js`):**
-  - `>= 80%` del viewport libre en móvil al abrir; panel inferior colapsado expandible con un toque.
-  - Carga GLB Draco + generador procedural del **Pabellón Modular Demo** (`~14m × 10m × 7m`, 2 niveles en `EST`, `ARQ`, `MEP`).
-  - Cámara inicial Ortográfica Isométrica real `(1, 1, 1)`, conmutador `ISO / PERSP` preservando `controls.target` y vistas rápidas (`ISO`, `PLANTA`, `ALZADO`, `RESET`).
-  - 3 estilos instantáneos (`MAQUETA BLANCA (CLAY)`, `ESPECIALIDAD` con rayos X fantasma en `ARQ`, y `TEXTURAS`).
-  - Cortes dinámicos X, Y (Planta), Z con interior macizo `#1D1D1D`, slider `DESPIECE` vertical por `explodeOrder` y chips de encendido/apagado de vínculos.
-- **Stub AR (`viewer/js/arController.js`):** Implementa `initAR(...)` y muestra aviso editorial del Lote 2 al pulsar `CÁMARA AR`.
+  - `> 85%` del viewport libre en móvil al abrir; panel inferior colapsado expandible con un toque.
+  - Carga GLB Draco + generador procedural del **Pabellón Modular Demo** (`~14m × 10m × 7m`, 2 niveles en `EST`, `ARQ`, `MEP`) alineado globalmente con `masterBox`.
+  - Cámara inicial Ortográfica Isométrica real `(1, 1, 1)`, conmutador `ISO / PERSP` preservando `controls.target`, vistas rápidas (`ISO`, `PLANTA`, `ALZADO`, `RESET`), 3 estilos (`MAQUETA BLANCA`, `ESPECIALIDAD` con rayos X en `ARQ`, `TEXTURAS`), cortes X/Y/Z macizos `#1D1D1D`, `DESPIECE` vertical y chips por especialidad.
 
-### Lote 2 — Realidad Aumentada Móvil a Escala (`arController.js` Completo)
-- **WebXR Immersive-AR (Android / Chrome):**
-  - Sesión `immersive-ar` con `hit-test` y `dom-overlay` reutilizando `#visor-overlay` sin duplicar UI.
-  - Retícula editorial dorada sobre superficies horizontales reales (mesas, escritorios, piso) para posicionar `maquetteRoot` con un toque.
-  - Selector en vivo de escala arquitectónica física (`1:200`, `1:100`, `1:50`, `1:20`, `1:1`) aplicando `maquetteRoot.scale.setScalar(1 / scale)` y disparando `onUpdateClipping()` para que cortes X/Y/Z y despiece sigan funcionando sobre la mesa física.
-  - Transición limpia `scene.background = null` al entrar a AR (conservando `shadowFloor` para proyectar sombra suave sobre la mesa real) y restauración de `#272727` + cámara orbital al salir.
-- **Fallback iOS / Safari (AR Quick Look USDZ):**
-  - Detección automática cuando `navigator.xr.isSessionSupported('immersive-ar')` no esté disponible en iOS.
-  - Exportación bajo demanda de los grupos visibles escalados mediante `USDZExporter` (`three/addons/exporters/USDZExporter.js`) o apertura de archivo `.usdz` estático vía `<a rel="ar">`, con guía visual concisa.
+### Lote 2 — Cámara AR sobre Mesa Vacía (Android WebXR + iPhone USDZ) ✅ *[COMPLETADO]*
+- **WebXR `immersive-ar` (Android / Chrome):**
+  - Sesión `immersive-ar` con `requiredFeatures: ['hit-test']` y `optionalFeatures: ['dom-overlay']` sobre `#visor-overlay`, fondo transparente (`scene.background = null`, `setClearAlpha(0)`) y `OrbitControls` desactivados durante la sesión.
+  - Retícula arquitectónica en `#C5A47E` (doble anillo + cruz axial XZ) con píldora de estado dinámica (*"Apunta a una mesa iluminada..."* → *"Toca la mesa para posar la maqueta"*), anclaje con `select` y botón `REUBICAR`.
+  - Protección `beforexrselect` en todo el HUD, sombra de contacto realista sobre `shadowFloor` escalada en vivo, botones rápidos de escala física (`1:50`, `1:100`, `1:200`, `1:500`), slider de rotación sobre mesa (`0°–360°`), cortes X/Y/Z sincronizados vía `maquetteRoot.matrixWorld` y botón `SALIR AR` con restauración íntegra del visor 3D.
+- **Respaldo Nativo iPhone / iPad Safari (`USDZExporter` + AR Quick Look):**
+  - Detección de iOS e iPadOS (`MacIntel` + `maxTouchPoints > 1`), clonado selectivo en memoria de `THREE.Mesh` visibles (respetando vínculos encendidos, despiece y estilo visual, excluyendo `LineSegments` y mallas `BackSide`), escalado arquitectónico y disparo directo de AR Quick Look mediante `<a rel="ar">` con `<img>` hijo invisible y limpieza de memoria.
+- **Navegadores Integrados (WebViews) y Escritorio PC:**
+  - Detector de WebViews sociales (WhatsApp, Instagram, Facebook, Messenger, TikTok) con modal editorial y botón `COPIAR ENLACE` hacia Chrome/Safari.
+  - Modal QR compacto en escritorio para escanear la maqueta actual desde el celular y proyectarla sobre la mesa.
 
 ### Lote 3 — Publicador Local Autodesk APS (`publisher/` Core Node.js 20+)
 - Inicialización de paquete Node.js 20+ (`publisher/package.json`, `publisher/.env.example`).

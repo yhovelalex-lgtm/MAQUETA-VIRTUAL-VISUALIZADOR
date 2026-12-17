@@ -28,6 +28,7 @@ export function createSceneManager(containerEl) {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
+  renderer.xr.enabled = true;
 
   containerEl.appendChild(renderer.domElement);
 
@@ -250,11 +251,68 @@ export function createSceneManager(containerEl) {
     return activeMode;
   }
 
+  function restoreStudioShadow() {
+    const shadowSpan = baseRadius * 2.4;
+    keyLight.position.set(baseRadius * 1.7, baseRadius * 2.8, baseRadius * 1.5);
+    keyLight.target.position.set(0, 0, 0);
+    keyLight.target.updateMatrixWorld();
+    keyLight.shadow.bias = -0.00035;
+    keyLight.shadow.normalBias = 0.02;
+    keyLight.shadow.camera.left = -shadowSpan;
+    keyLight.shadow.camera.right = shadowSpan;
+    keyLight.shadow.camera.top = shadowSpan * 1.6;
+    keyLight.shadow.camera.bottom = -shadowSpan;
+    keyLight.shadow.camera.near = 0.5;
+    keyLight.shadow.camera.far = baseRadius * 8;
+    keyLight.shadow.camera.updateProjectionMatrix();
+  }
+
+  function updateShadowForAR({ isAR, anchorPosition, scaleFactor = 1 }) {
+    if (!isAR || !anchorPosition) {
+      restoreStudioShadow();
+      return;
+    }
+
+    const s = Math.max(scaleFactor, 0.0005);
+    const arRadius = Math.max(baseRadius * s, 0.015);
+    const arSpan = Math.max(arRadius * 2.5, 0.04);
+
+    keyLight.target.position.copy(anchorPosition);
+    keyLight.target.updateMatrixWorld();
+    keyLight.position.set(
+      anchorPosition.x + arRadius * 1.7,
+      anchorPosition.y + arRadius * 2.8,
+      anchorPosition.z + arRadius * 1.5
+    );
+    keyLight.shadow.bias = -0.00025;
+    keyLight.shadow.normalBias = Math.max(0.02 * s, 0.00005);
+    keyLight.shadow.camera.left = -arSpan;
+    keyLight.shadow.camera.right = arSpan;
+    keyLight.shadow.camera.top = arSpan * 1.6;
+    keyLight.shadow.camera.bottom = -arSpan;
+    keyLight.shadow.camera.near = Math.max(arRadius * 0.1, 0.005);
+    keyLight.shadow.camera.far = Math.max(arRadius * 8.5, 0.5);
+    keyLight.shadow.camera.updateProjectionMatrix();
+  }
+
   function setARBackgroundMode(isAR) {
-    scene.background = isAR ? null : new THREE.Color(BG_COLOR_3D);
+    if (isAR) {
+      scene.background = null;
+      renderer.setClearColor(0x000000, 0);
+      renderer.setClearAlpha(0);
+      controls.enabled = false;
+    } else {
+      renderer.setClearColor(BG_COLOR_3D, 1);
+      renderer.setClearAlpha(1);
+      scene.background = new THREE.Color(BG_COLOR_3D);
+      controls.enabled = true;
+      controls.update();
+      restoreStudioShadow();
+    }
   }
 
   function handleResize() {
+    if (renderer.xr.isPresenting) return;
     const width = Math.max(containerEl.clientWidth, 1);
     const height = Math.max(containerEl.clientHeight, 1);
     const aspect = width / height;
@@ -270,11 +328,11 @@ export function createSceneManager(containerEl) {
 
   const renderCallbacks = new Set();
 
-  renderer.setAnimationLoop(() => {
+  renderer.setAnimationLoop((timestamp, xrFrame) => {
     if (!renderer.xr.isPresenting) {
       controls.update();
     }
-    renderCallbacks.forEach((cb) => cb());
+    renderCallbacks.forEach((cb) => cb(timestamp, xrFrame));
     renderer.render(scene, activeCamera);
   });
 
@@ -291,7 +349,9 @@ export function createSceneManager(containerEl) {
     setProjectionMode,
     setPresetView,
     setARBackgroundMode,
+    updateShadowForAR,
     onTick: (cb) => renderCallbacks.add(cb),
+    offTick: (cb) => renderCallbacks.delete(cb),
     dispose: () => {
       window.removeEventListener('resize', handleResize);
       renderer.setAnimationLoop(null);

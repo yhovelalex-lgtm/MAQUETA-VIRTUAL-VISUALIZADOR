@@ -15,9 +15,11 @@ import * as THREE from 'three';
 
 export function createToolsController({
   renderer,
+  maquetteRoot,
   modelContainer,
   disciplineRecords
 }) {
+  const rootAnchor = maquetteRoot || modelContainer.parent || modelContainer;
   // Materiales compartidos para estilo Maqueta Blanca (Clay)
   const claySolidMaterial = new THREE.MeshStandardMaterial({
     color: 0xF2EFE9,
@@ -176,22 +178,28 @@ export function createToolsController({
   }
 
   function updateClippingPlanes() {
-    modelContainer.updateMatrixWorld(true);
+    rootAnchor.updateMatrixWorld(true);
 
-    // Calcular caja maestra actual considerando el desplazamiento vertical de DESPIECE
-    const currentLocalBox = new THREE.Box3();
+    // 1. Calcular caja actual en el espacio local de modelContainer (incluyendo DESPIECE)
+    const currentContainerBox = new THREE.Box3();
     disciplineRecords.forEach((rec) => {
       if (rec.localBaseBox.isEmpty()) return;
       const offsetY = rec.group.position.y - rec.baseY;
       const shifted = rec.localBaseBox.clone();
       shifted.min.y += offsetY;
       shifted.max.y += offsetY;
-      currentLocalBox.union(shifted);
+      currentContainerBox.union(shifted);
     });
 
-    if (currentLocalBox.isEmpty()) return;
+    if (currentContainerBox.isEmpty()) return;
 
-    const size = currentLocalBox.getSize(new THREE.Vector3());
+    // 2. Pasar al espacio local de maquetteRoot (incorpora el centrado único masterBox)
+    const currentRootLocalBox =
+      rootAnchor === modelContainer
+        ? currentContainerBox
+        : currentContainerBox.clone().applyMatrix4(modelContainer.matrix);
+
+    const size = currentRootLocalBox.getSize(new THREE.Vector3());
 
     // Interpolación con margen +2% al 100% para evitar cortes residuales en bordes exteriores
     const marginX = Math.max(size.x * 0.02, 0.05);
@@ -199,18 +207,18 @@ export function createToolsController({
     const marginZ = Math.max(size.z * 0.02, 0.05);
 
     const constX = THREE.MathUtils.lerp(
-      currentLocalBox.min.x - marginX * 0.4,
-      currentLocalBox.max.x + marginX,
+      currentRootLocalBox.min.x - marginX * 0.4,
+      currentRootLocalBox.max.x + marginX,
       state.cuts.x
     );
     const constY = THREE.MathUtils.lerp(
-      currentLocalBox.min.y - marginY * 0.4,
-      currentLocalBox.max.y + marginY,
+      currentRootLocalBox.min.y - marginY * 0.4,
+      currentRootLocalBox.max.y + marginY,
       state.cuts.y
     );
     const constZ = THREE.MathUtils.lerp(
-      currentLocalBox.min.z - marginZ * 0.4,
-      currentLocalBox.max.z + marginZ,
+      currentRootLocalBox.min.z - marginZ * 0.4,
+      currentRootLocalBox.max.z + marginZ,
       state.cuts.z
     );
 
@@ -218,10 +226,10 @@ export function createToolsController({
     localPlanes.y.setComponents(0, -1, 0, constY);
     localPlanes.z.setComponents(0, 0, -1, constZ);
 
-    // Transformar a coordenadas de mundo (soporta también traslación/rotación/escala AR en Lote 2)
-    worldPlanes.x.copy(localPlanes.x).applyMatrix4(modelContainer.matrixWorld);
-    worldPlanes.y.copy(localPlanes.y).applyMatrix4(modelContainer.matrixWorld);
-    worldPlanes.z.copy(localPlanes.z).applyMatrix4(modelContainer.matrixWorld);
+    // 3. Transformar por maquetteRoot.matrixWorld (alineación exacta tras posar, escalar y rotar en mesa AR)
+    worldPlanes.x.copy(localPlanes.x).applyMatrix4(rootAnchor.matrixWorld);
+    worldPlanes.y.copy(localPlanes.y).applyMatrix4(rootAnchor.matrixWorld);
+    worldPlanes.z.copy(localPlanes.z).applyMatrix4(rootAnchor.matrixWorld);
 
     syncBackCapsVisibility();
   }
